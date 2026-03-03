@@ -11,9 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { motion } from "framer-motion";
 import {
   CheckSquare, Plus, Search, LogOut, LayoutDashboard,
-  ListChecks, Clock, CheckCircle2, AlertTriangle,
+  ListChecks, Clock, CheckCircle2, AlertTriangle, BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
+import AISuggestionsPanel from "@/components/AISuggestionsPanel";
+import WeatherWidget from "@/components/WeatherWidget";
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
@@ -107,6 +109,9 @@ const Dashboard = () => {
             <span className="text-lg font-bold">SmartTodo</span>
           </div>
           <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/reports")} className="gap-1.5">
+              <BarChart3 className="h-4 w-4" /> Relatórios
+            </Button>
             <span className="text-sm text-muted-foreground hidden sm:inline">
               {user?.name}
             </span>
@@ -117,7 +122,7 @@ const Dashboard = () => {
         </div>
       </header>
 
-      <main className="container py-8 max-w-4xl">
+      <main className="container py-8 max-w-6xl">
         {/* Stats */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -187,25 +192,50 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Todo list */}
-        <div className="space-y-2">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <AlertTriangle className="h-10 w-10 mb-3" />
-              <p className="text-sm">Nenhuma tarefa encontrada</p>
-            </div>
-          ) : (
-            filtered.map((todo, i) => (
-              <TodoCard
-                key={todo.id}
-                todo={todo}
-                onStatusChange={handleStatusChange}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-                index={i}
-              />
-            ))
-          )}
+        {/* Main content with sidebar */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Todo list */}
+          <div className="lg:col-span-2 space-y-2">
+            {filtered.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                <AlertTriangle className="h-10 w-10 mb-3" />
+                <p className="text-sm">Nenhuma tarefa encontrada</p>
+              </div>
+            ) : (
+              filtered.map((todo, i) => (
+                <TodoCard
+                  key={todo.id}
+                  todo={todo}
+                  onStatusChange={handleStatusChange}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  index={i}
+                />
+              ))
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <AISuggestionsPanel
+              onAddSuggestion={(s) => {
+                const newTodo = {
+                  id: `t${Date.now()}`,
+                  userId: user!.id,
+                  title: s.title,
+                  description: s.description,
+                  status: "pending" as const,
+                  priority: s.priority,
+                  category: s.category,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                };
+                setTodos((prev) => [newTodo, ...prev]);
+                toast.success("Sugestão adicionada como tarefa");
+              }}
+            />
+            <WeatherWidget cities={todos.map((t) => t.city).filter(Boolean) as string[]} />
+          </div>
         </div>
       </main>
 
