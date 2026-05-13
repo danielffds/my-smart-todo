@@ -1,26 +1,25 @@
 import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { mockTodos } from "@/data/mockData";
-import { Todo, TodoStatus, TodoPriority } from "@/types/models";
+import { useTodos } from "@/contexts/TodosContext";
+import { Todo } from "@/types/models";
 import TodoCard from "@/components/TodoCard";
 import TodoDialog from "@/components/TodoDialog";
+import AppNav from "@/components/AppNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { motion } from "framer-motion";
 import {
-  CheckSquare, Plus, Search, LogOut, LayoutDashboard,
-  ListChecks, Clock, CheckCircle2, AlertTriangle, BarChart3,
+  Plus, Search, LayoutDashboard,
+  ListChecks, Clock, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import AISuggestionsPanel from "@/components/AISuggestionsPanel";
 import WeatherWidget from "@/components/WeatherWidget";
 
 const Dashboard = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const [todos, setTodos] = useState<Todo[]>(mockTodos);
+  const { user } = useAuth();
+  const { todos, addTodo, updateTodo, deleteTodo, changeStatus } = useTodos();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
@@ -50,28 +49,12 @@ const Dashboard = () => {
     completed: todos.filter((t) => t.status === "completed").length,
   }), [todos]);
 
-  const handleStatusChange = (id: string, status: TodoStatus) => {
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, status, updatedAt: new Date().toISOString() } : t)));
-    const labels: Record<TodoStatus, string> = { pending: "Pendente", in_progress: "Em progresso", completed: "Concluída" };
-    toast.success(`Status: ${labels[status]}`);
-  };
-
-  const handleEdit = (todo: Todo) => {
-    setEditingTodo(todo);
-    setDialogOpen(true);
-  };
-
-  const handleDelete = (id: string) => {
-    setTodos((prev) => prev.filter((t) => t.id !== id));
-    toast.success("Tarefa excluída");
-  };
-
   const handleSave = (data: Partial<Todo>) => {
     if (editingTodo) {
-      setTodos((prev) => prev.map((t) => (t.id === editingTodo.id ? { ...t, ...data, updatedAt: new Date().toISOString() } : t)));
+      updateTodo(editingTodo.id, data);
       toast.success("Tarefa atualizada");
     } else {
-      const newTodo: Todo = {
+      addTodo({
         id: `t${Date.now()}`,
         userId: user!.id,
         title: data.title!,
@@ -82,16 +65,10 @@ const Dashboard = () => {
         city: data.city,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
-      setTodos((prev) => [newTodo, ...prev]);
+      });
       toast.success("Tarefa criada");
     }
     setEditingTodo(null);
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
   };
 
   const openNewDialog = () => {
@@ -101,29 +78,9 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-sm">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckSquare className="h-6 w-6 text-primary" />
-            <span className="text-lg font-bold">SmartTodo</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/reports")} className="gap-1.5">
-              <BarChart3 className="h-4 w-4" /> Relatórios
-            </Button>
-            <span className="text-sm text-muted-foreground hidden sm:inline">
-              {user?.name}
-            </span>
-            <Button variant="ghost" size="icon" onClick={handleLogout}>
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AppNav />
 
       <main className="container py-8 max-w-6xl">
-        {/* Stats */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -145,7 +102,6 @@ const Dashboard = () => {
           ))}
         </motion.div>
 
-        {/* Toolbar */}
         <div className="flex flex-col sm:flex-row gap-3 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -192,9 +148,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Main content with sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Todo list */}
           <div className="lg:col-span-2 space-y-2">
             {filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
@@ -206,31 +160,29 @@ const Dashboard = () => {
                 <TodoCard
                   key={todo.id}
                   todo={todo}
-                  onStatusChange={handleStatusChange}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
+                  onStatusChange={changeStatus}
+                  onEdit={(t) => { setEditingTodo(t); setDialogOpen(true); }}
+                  onDelete={(id) => { deleteTodo(id); toast.success("Tarefa excluída"); }}
                   index={i}
                 />
               ))
             )}
           </div>
 
-          {/* Sidebar */}
           <div className="space-y-6">
             <AISuggestionsPanel
               onAddSuggestion={(s) => {
-                const newTodo = {
+                addTodo({
                   id: `t${Date.now()}`,
                   userId: user!.id,
                   title: s.title,
                   description: s.description,
-                  status: "pending" as const,
+                  status: "pending",
                   priority: s.priority,
                   category: s.category,
                   createdAt: new Date().toISOString(),
                   updatedAt: new Date().toISOString(),
-                };
-                setTodos((prev) => [newTodo, ...prev]);
+                });
                 toast.success("Sugestão adicionada como tarefa");
               }}
             />
