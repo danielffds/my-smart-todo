@@ -1,11 +1,8 @@
 import { useMemo } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { mockTodos } from "@/data/mockData";
-import { Button } from "@/components/ui/button";
+import { useTodos } from "@/contexts/TodosContext";
+import AppNav from "@/components/AppNav";
 import { motion } from "framer-motion";
 import {
-  CheckSquare, LogOut, ArrowLeft,
   BarChart3, PieChart, TrendingUp, Calendar, Target,
 } from "lucide-react";
 import {
@@ -22,9 +19,7 @@ const CHART_COLORS = [
 ];
 
 const Reports = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const todos = mockTodos;
+  const { todos } = useTodos();
 
   const statusData = useMemo(() => [
     { name: "Pendente", value: todos.filter((t) => t.status === "pending").length },
@@ -54,26 +49,13 @@ const Reports = () => {
     { day: "Dom", concluídas: 0, criadas: 1 },
   ], []);
 
-  const completionRate = Math.round((todos.filter((t) => t.status === "completed").length / todos.length) * 100);
+  const completionRate = todos.length > 0
+    ? Math.round((todos.filter((t) => t.status === "completed").length / todos.length) * 100)
+    : 0;
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-sm">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckSquare className="h-6 w-6 text-primary" />
-            <span className="text-lg font-bold">SmartTodo</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} className="gap-1.5">
-              <ArrowLeft className="h-4 w-4" /> Dashboard
-            </Button>
-            <Button variant="ghost" size="icon" onClick={() => { logout(); navigate("/login"); }}>
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AppNav />
 
       <main className="container py-8 max-w-5xl">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>

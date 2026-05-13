@@ -1,10 +1,11 @@
 import { Todo, TodoStatus } from "@/types/models";
 import { StatusBadge, PriorityBadge, CategoryBadge } from "./TodoBadges";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Trash2, Edit, CheckCircle2, Circle, Clock } from "lucide-react";
+import { MoreHorizontal, Trash2, Edit, CheckCircle2, Circle, Clock, ExternalLink } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
 interface TodoCardProps {
   todo: Todo;
@@ -21,6 +22,7 @@ const statusIcon: Record<TodoStatus, React.ReactNode> = {
 };
 
 const TodoCard = ({ todo, onStatusChange, onEdit, onDelete, index }: TodoCardProps) => {
+  const navigate = useNavigate();
   const nextStatus: Record<TodoStatus, TodoStatus> = {
     pending: "in_progress",
     in_progress: "completed",
@@ -44,8 +46,11 @@ const TodoCard = ({ todo, onStatusChange, onEdit, onDelete, index }: TodoCardPro
         {statusIcon[todo.status]}
       </button>
 
-      <div className="flex-1 min-w-0">
-        <p className={cn("font-medium text-sm leading-tight", todo.status === "completed" && "line-through")}>
+      <button
+        onClick={() => navigate(`/todos/${todo.id}`)}
+        className="flex-1 min-w-0 text-left"
+      >
+        <p className={cn("font-medium text-sm leading-tight hover:text-primary transition-colors", todo.status === "completed" && "line-through")}>
           {todo.title}
         </p>
         {todo.description && (
@@ -56,7 +61,7 @@ const TodoCard = ({ todo, onStatusChange, onEdit, onDelete, index }: TodoCardPro
           <PriorityBadge priority={todo.priority} />
           {todo.category && <CategoryBadge category={todo.category} />}
         </div>
-      </div>
+      </button>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -65,6 +70,9 @@ const TodoCard = ({ todo, onStatusChange, onEdit, onDelete, index }: TodoCardPro
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => navigate(`/todos/${todo.id}`)}>
+            <ExternalLink className="h-4 w-4 mr-2" /> Ver detalhes
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onEdit(todo)}>
             <Edit className="h-4 w-4 mr-2" /> Editar
           </DropdownMenuItem>
