@@ -1,24 +1,7 @@
 import { useMemo } from "react";
 import { Cloud, Sun, CloudRain, CloudSnow, CloudLightning, Droplets, Wind, Thermometer } from "lucide-react";
 import { motion } from "framer-motion";
-
-interface WeatherData {
-  city: string;
-  temp: number;
-  feelsLike: number;
-  humidity: number;
-  wind: number;
-  condition: "sunny" | "cloudy" | "rainy" | "stormy" | "snowy";
-  description: string;
-}
-
-const mockWeatherMap: Record<string, WeatherData> = {
-  "São Paulo": { city: "São Paulo", temp: 28, feelsLike: 30, humidity: 65, wind: 12, condition: "cloudy", description: "Parcialmente nublado" },
-  "Rio de Janeiro": { city: "Rio de Janeiro", temp: 34, feelsLike: 37, humidity: 72, wind: 8, condition: "sunny", description: "Ensolarado" },
-  "Curitiba": { city: "Curitiba", temp: 18, feelsLike: 16, humidity: 80, wind: 20, condition: "rainy", description: "Chuva leve" },
-  "Brasília": { city: "Brasília", temp: 26, feelsLike: 25, humidity: 45, wind: 15, condition: "sunny", description: "Céu limpo" },
-  "Porto Alegre": { city: "Porto Alegre", temp: 22, feelsLike: 21, humidity: 70, wind: 18, condition: "stormy", description: "Tempestade" },
-};
+import { mockWeatherMap } from "@/data/weatherData";
 
 const conditionIcons = {
   sunny: Sun,
